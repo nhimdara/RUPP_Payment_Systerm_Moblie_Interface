@@ -270,7 +270,7 @@ fun MainAppNavigation(
         TopUpModal(
             currentBalance = studentBalance,
             onDismiss = { showTopUpModal = false },
-            onTopUpConfirmed = { amount ->
+            onTopUpConfirmed = { amount, _, _ ->
                 studentBalance += amount
                 showTopUpModal = false
             }

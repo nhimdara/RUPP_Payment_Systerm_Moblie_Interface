@@ -22,6 +22,9 @@ class SessionStore(context: Context) {
     private val _darkMode = MutableStateFlow(prefs.getBoolean(KEY_DARK_MODE, false))
     val darkMode: StateFlow<Boolean> = _darkMode.asStateFlow()
 
+    private val _walletBalance = MutableStateFlow(prefs.getFloat(KEY_WALLET_BALANCE, 120.0f).toDouble())
+    val walletBalance: StateFlow<Double> = _walletBalance.asStateFlow()
+
     /** Fires when the refresh token is rejected, so the UI can return to Login. */
     private val _sessionExpired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val sessionExpired: SharedFlow<Unit> = _sessionExpired.asSharedFlow()
@@ -73,6 +76,21 @@ class SessionStore(context: Context) {
         _darkMode.value = enabled
     }
 
+    fun addWalletTopUp(amount: Double) {
+        if (amount <= 0.0) return
+        val updated = _walletBalance.value + amount
+        prefs.edit { putFloat(KEY_WALLET_BALANCE, updated.toFloat()) }
+        _walletBalance.value = updated
+    }
+
+    fun deductWallet(amount: Double): Boolean {
+        if (amount <= 0.0 || _walletBalance.value + 0.0001 < amount) return false
+        val updated = (_walletBalance.value - amount).coerceAtLeast(0.0)
+        prefs.edit { putFloat(KEY_WALLET_BALANCE, updated.toFloat()) }
+        _walletBalance.value = updated
+        return true
+    }
+
     private companion object {
         const val KEY_ACCESS = "access_token"
         const val KEY_REFRESH = "refresh_token"
@@ -81,5 +99,6 @@ class SessionStore(context: Context) {
         const val KEY_REMEMBERED = "remembered_login"
         const val KEY_BASE_URL = "base_url"
         const val KEY_DARK_MODE = "dark_mode"
+        const val KEY_WALLET_BALANCE = "wallet_balance"
     }
 }

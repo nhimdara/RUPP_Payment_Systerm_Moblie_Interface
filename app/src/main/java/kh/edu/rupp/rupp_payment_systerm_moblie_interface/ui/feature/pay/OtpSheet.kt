@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +99,26 @@ fun OtpSheet(flow: OtpFlow, amountLabel: String?, onVerified: (Long) -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text("Requesting a code…", style = MaterialTheme.typography.bodySmall, color = Rupp.colors.muted)
             } else {
+                s.devCode?.let { demo ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Rupp.colors.successBg)
+                            .border(1.dp, Rupp.colors.success.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("OTP Code (Demo)", style = MaterialTheme.typography.labelSmall, color = Rupp.colors.success)
+                            Text(demo, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Rupp.colors.success)
+                        }
+                        TextButton(onClick = { flow.onCodeChange(demo) }) {
+                            Text("Auto-Fill", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
                 OtpBoxes(s.code, flow::onCodeChange, focus, enabled = !s.locked && !s.verifying)
             }
 

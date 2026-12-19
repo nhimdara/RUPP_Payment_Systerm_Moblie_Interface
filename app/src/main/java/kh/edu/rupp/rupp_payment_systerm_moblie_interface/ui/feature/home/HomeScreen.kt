@@ -20,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.HourglassTop
@@ -81,6 +83,8 @@ import androidx.compose.material.icons.rounded.TouchApp
 @Composable
 fun HomeScreen(
     vm: HomeViewModel,
+    walletBalance: Double,
+    onTopUp: () -> Unit,
     onPay: () -> Unit,
     onHistory: () -> Unit,
     onOpenPayment: (Long) -> Unit,
@@ -102,7 +106,7 @@ fun HomeScreen(
         ) {
             val data = state.data
             when {
-                data != null -> HomeContent(data, onPay, onHistory, onOpenPayment, onCards, onBuy)
+                data != null -> HomeContent(data, walletBalance, onTopUp, onPay, onHistory, onOpenPayment, onCards, onBuy)
                 state.loading -> HomeSkeleton()
                 else -> {
                     GradientHeader(Modifier.statusBarsPadding()) {
@@ -119,6 +123,8 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     data: DashboardData,
+    walletBalance: Double,
+    onTopUp: () -> Unit,
     onPay: () -> Unit,
     onHistory: () -> Unit,
     onOpenPayment: (Long) -> Unit,
@@ -143,6 +149,12 @@ private fun HomeContent(
         BalanceCard(
             data = data,
             onPay = onPay,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(Modifier.height(12.dp))
+        WalletTopUpCard(
+            balance = walletBalance,
+            onTopUp = onTopUp,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
     }
@@ -361,6 +373,40 @@ private fun ServiceTile(fee: ServiceFeeResponse, onClick: () -> Unit) {
         Text(fee.validityLabel ?: "One-time fee", style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun WalletTopUpCard(balance: Double, onTopUp: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Rupp.colors
+    RuppCard(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(
+                icon = Icons.Rounded.AccountBalanceWallet,
+                tint = Color.White,
+                background = c.success,
+                size = 44.dp,
+                iconSize = 22.dp
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("RUPP STUDENT WALLET", style = MaterialTheme.typography.labelSmall, color = c.muted)
+                Text(Fmt.usd(balance), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                Text(Fmt.khr(balance), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onTopUp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(Icons.Rounded.Add, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text("Top Up", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 

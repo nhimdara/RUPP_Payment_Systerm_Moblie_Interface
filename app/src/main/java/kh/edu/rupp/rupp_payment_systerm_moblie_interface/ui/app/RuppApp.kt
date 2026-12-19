@@ -1,6 +1,9 @@
 package kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.app
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -35,8 +38,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +53,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.R
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.repository.ApiResult
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.repository.RuppRepository
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.components.TopUpModal
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.Rupp
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.components.TopUpModal
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.RuppPalette
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.auth.AuthViewModel
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.cards.CampusCardsScreen
@@ -150,8 +157,10 @@ private fun Splash(repo: RuppRepository, onResult: (Boolean) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> Unit) {
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     // Payment detail opened on top of the tabs (null = none).
     var openPaymentId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -159,6 +168,10 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
     var openAsReceipt by rememberSaveable { mutableStateOf(false) }
     // RUPP Smart Campus Cards screen on top of the tabs.
     var showCards by rememberSaveable { mutableStateOf(false) }
+    var showTopUpModal by rememberSaveable { mutableStateOf(false) }
+    var submittingTopUp by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val walletBalance by repo.session.walletBalance.collectAsState()
 
     val home: HomeViewModel = viewModel(key = "home-$sessionKey") { HomeViewModel(repo) }
     val pay: PayViewModel = viewModel(key = "pay-$sessionKey") { PayViewModel(repo) }
@@ -221,6 +234,8 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
             when (tab) {
                 Tab.HOME -> HomeScreen(
                     vm = home,
+                    walletBalance = walletBalance,
+                    onTopUp = { showTopUpModal = true },
                     onPay = { pay.openTuition(); tab = Tab.PAY },
                     onHistory = { tab = Tab.HISTORY },
                     onOpenPayment = openPayment,
@@ -240,5 +255,41 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
                 Tab.PROFILE -> ProfileScreen(profile, onLoggedOut = onLoggedOut)
             }
         }
+    }
+
+    if (showTopUpModal) {
+        TopUpModal(
+            currentBalance = walletBalance,
+            isSubmitting = submittingTopUp,
+            onDismiss = { if (!submittingTopUp) showTopUpModal = false },
+            onTopUpConfirmed = { amount, methodCode, reference ->
+                scope.launch {
+                    submittingTopUp = true
+                    repo.session.addWalletTopUp(amount)
+                    val feeId = (repo.paymentSetup() as? ApiResult.Success)?.data?.fee?.id
+                    val sent = if (feeId != null) {
+                        repo.createPayment(
+                            feeStructureId = feeId,
+                            method = methodCode,
+                            transactionRef = reference,
+                            amount = amount,
+                            remarks = "Wallet Top-Up via $methodCode"
+                        ) is ApiResult.Success
+                    } else {
+                        false
+                    }
+                    submittingTopUp = false
+                    showTopUpModal = false
+                    home.load()
+                    history.refresh()
+                    val msg = if (sent) {
+                        "Topped up $${String.format(java.util.Locale.US, "%.2f", amount)} & sent to Finance for verification"
+                    } else {
+                        "Topped up $${String.format(java.util.Locale.US, "%.2f", amount)} to Student Wallet"
+                    }
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
     }
 }

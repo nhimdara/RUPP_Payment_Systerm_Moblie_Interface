@@ -85,6 +85,7 @@ class PayViewModel(private val repo: RuppRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(PayUiState())
     val state: StateFlow<PayUiState> = _state.asStateFlow()
+    val walletBalance: StateFlow<Double> = repo.session.walletBalance
 
     val otp = OtpFlow(repo, viewModelScope)
 
@@ -146,6 +147,12 @@ class PayViewModel(private val repo: RuppRepository) : ViewModel() {
         val target = s.target ?: return
         if (s.submitting || !s.canPay) return
         s.payment?.let { otp.start(it.id); return } // retry: never create a duplicate
+        if (s.method == PayMethod.STUDENT_WALLET && repo.session.walletBalance.value + 0.0001 < s.amount) {
+            _state.update {
+                it.copy(submitError = "Insufficient Student Wallet balance (\$${"%.2f".format(repo.session.walletBalance.value)}). Please Top Up first.")
+            }
+            return
+        }
 
         _state.update { it.copy(submitting = true, submitError = null) }
         viewModelScope.launch {
@@ -165,6 +172,9 @@ class PayViewModel(private val repo: RuppRepository) : ViewModel() {
             }
             when (result) {
                 is ApiResult.Success -> {
+                    if (s.method == PayMethod.STUDENT_WALLET) {
+                        repo.session.deductWallet(s.amount)
+                    }
                     _state.update { it.copy(submitting = false, payment = result.data, target = null) }
                     otp.start(result.data.id)
                 }
@@ -188,6 +198,7 @@ class PayViewModel(private val repo: RuppRepository) : ViewModel() {
             PayMethod.ABA_PAYWAY -> "ABA"
             PayMethod.WING -> "WING"
             PayMethod.ACLEDA -> "ACL"
+            PayMethod.STUDENT_WALLET -> "WALLET"
         }
         val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
         val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

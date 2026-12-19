@@ -73,7 +73,8 @@ data class CreatePaymentRequest(
 data class OtpChallengeResponse(
     val challengeId: String,
     val paymentId: Long,
-    val expiresAt: String
+    val expiresAt: String,
+    val devCode: String? = null
 )
 
 data class OtpVerifyRequest(val code: String)

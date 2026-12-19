@@ -87,7 +87,8 @@ enum class PayMethod(val code: String, val title: String, val subtitle: String, 
     KHQR_BAKONG("KHQR_BAKONG", "Bakong KHQR", "Scan with any Cambodian banking app", "Instant"),
     ABA_PAYWAY("ABA_PAYWAY", "ABA PayWay", "Pay from your ABA Mobile account", null),
     WING("WING", "Wing Bank", "Wing app or any Wing agent", null),
-    ACLEDA("ACLEDAMOBILE", "ACLEDA Mobile", "ACLEDA Unity ToanChet app", null);
+    ACLEDA("ACLEDAMOBILE", "ACLEDA Mobile", "ACLEDA Unity ToanChet app", null),
+    STUDENT_WALLET("CASH", "Student Wallet", "Pay from your RUPP wallet balance", "Wallet");
 
     companion object {
         /** Human label for any method string the backend returns (including seeded ones like ABA_PAY). */

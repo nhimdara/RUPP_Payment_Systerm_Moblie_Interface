@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -367,13 +368,44 @@ private fun CheckoutSheet(s: PayUiState, vm: PayViewModel) {
                 }
 
                 // Method tiles
+                val walletBalance by vm.walletBalance.collectAsState()
                 Label("PAYMENT METHOD")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(PayMethod.KHQR_BAKONG, PayMethod.ABA_PAYWAY, PayMethod.WING).forEach { m ->
                         MethodTile(m, selected = s.method == m, modifier = Modifier.weight(1f)) { vm.selectMethod(m) }
                     }
                 }
+                WalletMethodCard(
+                    balance = walletBalance,
+                    requiredAmount = s.amount,
+                    selected = s.method == PayMethod.STUDENT_WALLET,
+                    onClick = { vm.selectMethod(PayMethod.STUDENT_WALLET) }
+                )
 
+                if (s.method == PayMethod.STUDENT_WALLET) {
+                    val enough = walletBalance + 0.0001 >= s.amount
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, Rupp.colors.cardBorder, RoundedCornerShape(20.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.AccountBalanceWallet, null, tint = Color(0xFF059669), modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("RUPP Student Wallet", color = Color(0xFF059669), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(if (enough) "Ready" else "Low balance", style = MaterialTheme.typography.labelMedium, color = if (enough) Rupp.colors.success else Rupp.colors.danger)
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Rupp.colors.cardBorder))
+                        InfoRow("Current Wallet", Fmt.usd(walletBalance))
+                        InfoRow("Pay Amount", "-${Fmt.usd(s.amount)}")
+                        InfoRow("After Payment", Fmt.usd((walletBalance - s.amount).coerceAtLeast(0.0)))
+                        InfoRow("Reference", s.reference)
+                    }
+                } else {
                 // KHQR panel
                 Column(
                     Modifier
@@ -467,6 +499,7 @@ private fun CheckoutSheet(s: PayUiState, vm: PayViewModel) {
                         )
                     }
                 }
+                }
 
                 s.submitError?.let { ErrorBanner(it) }
             }
@@ -496,6 +529,46 @@ private fun methodBrand(m: PayMethod): Pair<Color, String> = when (m) {
     PayMethod.ABA_PAYWAY -> Color(0xFF0B5E86) to "ABA"
     PayMethod.WING -> Color(0xFF7AB929) to "WING"
     PayMethod.ACLEDA -> Color(0xFF1D3F8F) to "ACLEDA"
+    PayMethod.STUDENT_WALLET -> Color(0xFF059669) to "WALLET"
+}
+
+@Composable
+private fun WalletMethodCard(
+    balance: Double,
+    requiredAmount: Double,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val brand = Color(0xFF059669)
+    val enough = balance + 0.0001 >= requiredAmount
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) brand.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surface)
+            .border(if (selected) 2.dp else 1.dp, if (selected) brand else Rupp.colors.cardBorder, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(width = 48.dp, height = 32.dp).clip(RoundedCornerShape(8.dp)).background(brand),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.AccountBalanceWallet, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("RUPP Student Wallet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("Available: ${Fmt.usd(balance)} (${Fmt.khr(balance)})", style = MaterialTheme.typography.bodySmall, color = Rupp.colors.muted)
+        }
+        Text(
+            if (enough) "Can Pay" else "Low",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (enough) Rupp.colors.success else Rupp.colors.danger
+        )
+    }
 }
 
 @Composable

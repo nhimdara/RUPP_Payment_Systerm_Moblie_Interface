@@ -18,6 +18,7 @@ data class OtpUiState(
     /** Earliest time a resend is allowed (backend: once per 60 s, 429 + Retry-After). */
     val resendAvailableAtMillis: Long = 0,
     val code: String = "",
+    val devCode: String? = null,
     val requesting: Boolean = false,
     val verifying: Boolean = false,
     val error: String? = null,
@@ -44,7 +45,8 @@ class OtpFlow(private val repo: RuppRepository, private val scope: CoroutineScop
                         requesting = false,
                         challengeId = r.data.challengeId,
                         expiresAtMillis = Fmt.parseInstantMillis(r.data.expiresAt),
-                        resendAvailableAtMillis = System.currentTimeMillis() + 60_000
+                        resendAvailableAtMillis = System.currentTimeMillis() + 60_000,
+                        devCode = r.data.devCode
                     )
                 }
                 is ApiResult.Failure -> _state.update {
@@ -74,7 +76,8 @@ class OtpFlow(private val repo: RuppRepository, private val scope: CoroutineScop
                         challengeId = r.data.challengeId,
                         expiresAtMillis = Fmt.parseInstantMillis(r.data.expiresAt),
                         resendAvailableAtMillis = System.currentTimeMillis() + 60_000,
-                        remainingAttempts = null
+                        remainingAttempts = null,
+                        devCode = r.data.devCode
                     )
                 }
                 is ApiResult.Failure -> _state.update {
