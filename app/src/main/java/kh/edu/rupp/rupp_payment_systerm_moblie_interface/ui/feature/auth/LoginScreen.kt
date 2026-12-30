@@ -268,7 +268,7 @@ fun LoginScreen(vm: AuthViewModel, onLoggedIn: () -> Unit) {
             text = {
                 Column {
                     Text(
-                        "Emulator: http://10.0.2.2:8081/\nReal phone: http://<your-PC-LAN-IP>:8081/",
+                        "Default: https://rupp-payment-systerm-backend-1.onrender.com/\nEmulator: http://10.0.2.2:8081/\nReal phone: http://<your-PC-LAN-IP>:8081/",
                         style = MaterialTheme.typography.bodySmall,
                         color = Rupp.colors.muted
                     )

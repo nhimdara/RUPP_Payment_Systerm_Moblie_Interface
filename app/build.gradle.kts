@@ -18,9 +18,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Backend base URL. 10.0.2.2 is the host machine as seen from the Android emulator.
-        // On a real phone, change it in the app (Login > server settings) to your PC's LAN IP.
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8081/\"")
+        // Default deployed backend base URL (Retrofit requires a trailing slash).
+        // You can override it in the app (Login > server settings) for local development.
+        buildConfigField("String", "API_BASE_URL", "\"https://rupp-payment-systerm-backend-1.onrender.com/\"")
     }
 
     buildTypes {
