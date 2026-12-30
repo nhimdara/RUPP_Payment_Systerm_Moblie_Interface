@@ -34,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 /** Result of a backend call, with the details the UI needs to show a useful message. */
 sealed interface ApiResult<out T> {
@@ -226,9 +227,12 @@ class RuppRepository(
                 fieldErrors = fieldErrors
             )
         }
+        is SocketTimeoutException -> ApiResult.Failure(
+            "The RUPP server at ${session.baseUrl} took too long to respond. If it is waking up from sleep, please wait a moment and try again."
+        )
         is IOException -> ApiResult.Failure(
-            "Can't reach the RUPP server at ${session.baseUrl}. Check that the backend is running, the server address is right, " +
-                "and (Android 17+) that RUPP Pay is allowed to access devices on your local network."
+            "Can't reach the RUPP server at ${session.baseUrl}. Check your internet connection, confirm the backend is running, " +
+                "and (for local addresses on Android 17+) allow RUPP Pay to access devices on your local network."
         )
         else -> ApiResult.Failure(e.message ?: "Something went wrong")
     }

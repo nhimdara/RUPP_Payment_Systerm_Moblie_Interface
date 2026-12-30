@@ -40,8 +40,10 @@ class ApiClient(private val session: SessionStore) {
 
     private fun build(baseUrl: String): RuppApiService {
         val client = OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            // Render free-tier cold starts for Spring Boot can take 30–90 seconds.
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(AuthHeaderInterceptor())
             .authenticator(RefreshAuthenticator(baseUrl))
             .apply {
@@ -77,8 +79,9 @@ class ApiClient(private val session: SessionStore) {
 
     private inner class RefreshAuthenticator(private val baseUrl: String) : Authenticator {
         private val plainClient = OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .build()
 
         override fun authenticate(route: Route?, response: Response): Request? {
