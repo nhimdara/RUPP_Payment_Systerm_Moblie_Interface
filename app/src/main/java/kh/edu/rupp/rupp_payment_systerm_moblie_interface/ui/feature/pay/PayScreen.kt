@@ -109,8 +109,8 @@ fun PayScreen(
         GradientHeader {
             Spacer(Modifier.statusBarsPadding())
             HeaderBar(
-                title = if (s.done) "Payment Submitted" else "Payments",
-                subtitle = if (s.done) "RUPP SECURE PAYMENT" else "TUITION & CAMPUS SERVICES"
+                title = if (s.done) "Payment Submitted" else Rupp.strings.payTitle,
+                subtitle = if (s.done) "RUPP SECURE PAYMENT" else Rupp.strings.paySubtitle
             )
         }
         when {

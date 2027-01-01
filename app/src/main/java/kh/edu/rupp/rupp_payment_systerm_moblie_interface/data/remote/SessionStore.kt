@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.BuildConfig
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.AuthResponse
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.AppLanguage
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,6 +22,9 @@ class SessionStore(context: Context) {
 
     private val _darkMode = MutableStateFlow(prefs.getBoolean(KEY_DARK_MODE, false))
     val darkMode: StateFlow<Boolean> = _darkMode.asStateFlow()
+
+    private val _language = MutableStateFlow(AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, null)))
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
     private val _walletBalance = MutableStateFlow(prefs.getFloat(KEY_WALLET_BALANCE, 120.0f).toDouble())
     val walletBalance: StateFlow<Double> = _walletBalance.asStateFlow()
@@ -76,6 +80,11 @@ class SessionStore(context: Context) {
         _darkMode.value = enabled
     }
 
+    fun setLanguage(lang: AppLanguage) {
+        prefs.edit { putString(KEY_LANGUAGE, lang.code) }
+        _language.value = lang
+    }
+
     fun addWalletTopUp(amount: Double) {
         if (amount <= 0.0) return
         val updated = _walletBalance.value + amount
@@ -99,6 +108,7 @@ class SessionStore(context: Context) {
         const val KEY_REMEMBERED = "remembered_login"
         const val KEY_BASE_URL = "base_url"
         const val KEY_DARK_MODE = "dark_mode"
+        const val KEY_LANGUAGE = "app_language"
         const val KEY_WALLET_BALANCE = "wallet_balance"
     }
 }

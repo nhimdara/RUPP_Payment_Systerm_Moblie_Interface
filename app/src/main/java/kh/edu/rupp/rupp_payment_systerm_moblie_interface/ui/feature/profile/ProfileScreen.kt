@@ -2,6 +2,7 @@ package kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.profile
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material3.AlertDialog
@@ -55,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.AppLanguage
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.AvatarInitials
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.ErrorBanner
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.ErrorState
@@ -75,6 +78,8 @@ import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.StatusBarScri
 fun ProfileScreen(vm: ProfileViewModel, onLoggedOut: () -> Unit) {
     val s by vm.state.collectAsState()
     val dark by vm.darkMode.collectAsState()
+    val language by vm.language.collectAsState()
+    val strings = Rupp.strings
     val context = LocalContext.current
     var confirmLogout by remember { mutableStateOf(false) }
 
@@ -91,7 +96,7 @@ fun ProfileScreen(vm: ProfileViewModel, onLoggedOut: () -> Unit) {
     ) {
         GradientHeader {
             Spacer(Modifier.statusBarsPadding())
-            HeaderBar(title = "My Profile", subtitle = "STUDENT ACCOUNT")
+            HeaderBar(title = strings.myProfile, subtitle = strings.studentAccount)
             Spacer(Modifier.height(18.dp))
             val p = s.profile
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,20 +128,20 @@ fun ProfileScreen(vm: ProfileViewModel, onLoggedOut: () -> Unit) {
             when {
                 p != null -> {
                     RuppCard {
-                        SectionTitle("Account")
+                        SectionTitle(strings.account)
                         Spacer(Modifier.height(6.dp))
-                        InfoRow("Username", "@${p.user?.username ?: "—"}")
-                        InfoRow("Email", p.user?.email ?: "—")
-                        InfoRow("Student record", "#${p.id}")
+                        InfoRow(strings.username, "@${p.user?.username ?: "—"}")
+                        InfoRow(strings.email, p.user?.email ?: "—")
+                        InfoRow(strings.studentRecord, "#${p.id}")
                     }
                     RuppCard {
-                        SectionTitle("Academic Information", action = "Edit", onAction = vm::openEditor)
+                        SectionTitle(strings.academicInfo, action = strings.edit, onAction = vm::openEditor)
                         Spacer(Modifier.height(6.dp))
-                        InfoRow("Faculty", p.faculty?.facultyName ?: "Not set")
-                        p.faculty?.department?.let { InfoRow("Department", it) }
-                        InfoRow("Major", p.major?.majorName ?: "Not set")
-                        p.major?.majorCode?.let { InfoRow("Major code", it) }
-                        InfoRow("Academic year", p.academicYear?.yearLabel ?: "Not set")
+                        InfoRow(strings.faculty, p.faculty?.facultyName ?: strings.notSet)
+                        p.faculty?.department?.let { InfoRow(strings.department, it) }
+                        InfoRow(strings.major, p.major?.majorName ?: strings.notSet)
+                        p.major?.majorCode?.let { InfoRow(strings.majorCode, it) }
+                        InfoRow(strings.academicYear, p.academicYear?.yearLabel ?: strings.notSet)
                     }
                 }
                 s.loading -> Skeleton(Modifier.fillMaxWidth().height(240.dp), radius = 20.dp)
@@ -144,19 +149,25 @@ fun ProfileScreen(vm: ProfileViewModel, onLoggedOut: () -> Unit) {
             }
 
             RuppCard {
-                SectionTitle("Preferences")
+                SectionTitle(strings.preferences)
                 Spacer(Modifier.height(4.dp))
-                SettingRow(Icons.Rounded.DarkMode, "Dark mode", "Navy night theme") {
+                SettingRow(Icons.Rounded.DarkMode, strings.darkMode, strings.darkModeSubtitle) {
                     Switch(
                         checked = dark,
                         onCheckedChange = vm::setDarkMode,
                         colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.secondary)
                     )
                 }
-                SettingRow(Icons.Rounded.Dns, "Server", vm.serverUrl) {}
+                SettingRow(Icons.Rounded.Language, strings.language, strings.languageSubtitle) {
+                    LanguageToggle(
+                        selected = language,
+                        onSelect = vm::setLanguage
+                    )
+                }
+                SettingRow(Icons.Rounded.Dns, strings.server, vm.serverUrl) {}
             }
 
-            SoftButton("Sign out", onClick = { confirmLogout = true }, icon = Icons.AutoMirrored.Rounded.Logout)
+            SoftButton(strings.signOut, onClick = { confirmLogout = true }, icon = Icons.AutoMirrored.Rounded.Logout)
             Text(
                 CAMPUS_PHOTO_CREDIT,
                 style = MaterialTheme.typography.labelSmall,
@@ -164,7 +175,7 @@ fun ProfileScreen(vm: ProfileViewModel, onLoggedOut: () -> Unit) {
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             Text(
-                "RUPP Pay · Royal University of Phnom Penh",
+                strings.footerBrand,
                 style = MaterialTheme.typography.bodySmall,
                 color = Rupp.colors.muted,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -178,18 +189,55 @@ fun ProfileScreen(vm: ProfileViewModel, onLoggedOut: () -> Unit) {
     if (confirmLogout) {
         AlertDialog(
             onDismissRequest = { confirmLogout = false },
-            title = { Text("Sign out?") },
-            text = { Text("You'll need your username and password to sign in again.") },
+            title = { Text(strings.signOutTitle) },
+            text = { Text(strings.signOutMessage) },
             confirmButton = {
                 TextButton(onClick = { confirmLogout = false; vm.logout(); onLoggedOut() }) {
-                    Text("Sign out", color = Rupp.colors.danger)
+                    Text(strings.signOut, color = Rupp.colors.danger)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(strings.cancel) } }
         )
     }
 
     if (s.editor.open) AcademicEditorDialog(vm, s.editor)
+}
+
+@Composable
+private fun LanguageToggle(
+    selected: AppLanguage,
+    onSelect: (AppLanguage) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, Rupp.colors.cardBorder, RoundedCornerShape(50))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppLanguage.entries.forEach { lang ->
+            val isSelected = lang == selected
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary
+                        else Color.Transparent
+                    )
+                    .clickable { onSelect(lang) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (lang == AppLanguage.KH) "KH" else "EN",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isSelected) Color.White else Rupp.colors.muted
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -207,10 +255,11 @@ private fun SettingRow(icon: ImageVector, title: String, subtitle: String, trail
 
 @Composable
 private fun AcademicEditorDialog(vm: ProfileViewModel, e: AcademicEditorState) {
+    val strings = Rupp.strings
     AlertDialog(
         onDismissRequest = vm::closeEditor,
         icon = { Icon(Icons.Rounded.School, null) },
-        title = { Text("Academic information") },
+        title = { Text(strings.academicInfo) },
         text = {
             if (e.loading) {
                 CircularProgressIndicator()
@@ -240,10 +289,10 @@ private fun AcademicEditorDialog(vm: ProfileViewModel, e: AcademicEditorState) {
         },
         confirmButton = {
             TextButton(onClick = { vm.saveEditor {} }, enabled = !e.loading && !e.saving) {
-                Text(if (e.saving) "Saving…" else "Save")
+                Text(if (e.saving) strings.saving else strings.save)
             }
         },
-        dismissButton = { TextButton(onClick = vm::closeEditor) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = vm::closeEditor) { Text(strings.cancel) } }
     )
 }
 

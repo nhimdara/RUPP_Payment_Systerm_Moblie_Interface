@@ -179,14 +179,20 @@ private val RuppTypography = Typography(
 
 val LocalRuppColors = staticCompositionLocalOf { LightRupp }
 
-/** Shortcut: `Rupp.colors.success`. */
+/** Shortcut: `Rupp.colors.success`, `Rupp.strings.myProfile`. */
 object Rupp {
     val colors: RuppColors
         @Composable get() = LocalRuppColors.current
+    val strings: RuppStrings
+        @Composable get() = LocalRuppStrings.current
 }
 
 @Composable
-fun RuppTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+fun RuppTheme(
+    darkTheme: Boolean,
+    language: AppLanguage = AppLanguage.EN,
+    content: @Composable () -> Unit
+) {
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -199,7 +205,11 @@ fun RuppTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
             }
         }
     }
-    CompositionLocalProvider(LocalRuppColors provides if (darkTheme) DarkRupp else LightRupp) {
+    val strings = if (language == AppLanguage.KH) KhStrings else EnStrings
+    CompositionLocalProvider(
+        LocalRuppColors provides if (darkTheme) DarkRupp else LightRupp,
+        LocalRuppStrings provides strings
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkScheme else LightScheme,
             typography = RuppTypography,

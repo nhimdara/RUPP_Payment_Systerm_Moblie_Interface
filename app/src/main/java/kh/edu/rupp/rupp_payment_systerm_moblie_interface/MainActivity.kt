@@ -34,7 +34,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val dark by repo.session.darkMode.collectAsState()
-            RuppTheme(darkTheme = dark) {
+            val language by repo.session.language.collectAsState()
+            RuppTheme(darkTheme = dark, language = language) {
                 RuppApp(repo)
             }
         }

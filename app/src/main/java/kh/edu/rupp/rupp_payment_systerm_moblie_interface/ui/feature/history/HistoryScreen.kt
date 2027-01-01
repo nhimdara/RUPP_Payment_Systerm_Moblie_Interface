@@ -90,7 +90,7 @@ fun HistoryScreen(vm: HistoryViewModel, onOpenPayment: (Long) -> Unit, onOpenRec
     Column(Modifier.fillMaxSize()) {
         GradientHeader {
             Spacer(Modifier.statusBarsPadding())
-            HeaderBar(title = "Payment History", subtitle = "TUITION & CAMPUS SERVICES") {
+            HeaderBar(title = Rupp.strings.historyTitle, subtitle = Rupp.strings.historySubtitle) {
                 IconButton(
                     onClick = { showReceipts = true },
                     modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f))

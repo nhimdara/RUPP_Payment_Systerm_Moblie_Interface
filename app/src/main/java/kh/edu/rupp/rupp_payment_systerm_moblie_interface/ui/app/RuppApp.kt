@@ -266,8 +266,15 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         bottomBar = {
+            val strings = Rupp.strings
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                 Tab.entries.forEach { t ->
+                    val label = when (t) {
+                        Tab.HOME -> strings.tabHome
+                        Tab.PAY -> strings.tabPayments
+                        Tab.HISTORY -> strings.tabHistory
+                        Tab.PROFILE -> strings.tabProfile
+                    }
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = {
@@ -276,8 +283,8 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
                             if (t == Tab.PAY && tab != Tab.PAY) { if (pay.state.value.done) pay.reset() else pay.load() }
                             tab = t
                         },
-                        icon = { Icon(t.icon, contentDescription = t.label) },
-                        label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
+                        icon = { Icon(t.icon, contentDescription = label) },
+                        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             selectedTextColor = MaterialTheme.colorScheme.primary,

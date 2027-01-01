@@ -8,6 +8,7 @@ import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.MajorRe
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.StudentResponse
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.repository.ApiResult
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.repository.RuppRepository
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.design.AppLanguage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,7 @@ class ProfileViewModel(private val repo: RuppRepository) : ViewModel() {
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
     val darkMode = repo.session.darkMode
+    val language = repo.session.language
     val serverUrl: String get() = repo.session.baseUrl
 
     init { load() }
@@ -57,6 +59,8 @@ class ProfileViewModel(private val repo: RuppRepository) : ViewModel() {
     }
 
     fun setDarkMode(enabled: Boolean) = repo.session.setDarkMode(enabled)
+
+    fun setLanguage(lang: AppLanguage) = repo.session.setLanguage(lang)
 
     fun logout() = repo.logout()
 
