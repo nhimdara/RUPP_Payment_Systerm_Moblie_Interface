@@ -118,3 +118,13 @@ data class UpdateAcademicInfoRequest(
     val academicYearId: Long,
     val majorId: Long?
 )
+
+data class NotificationResponse(
+    val id: Long = 0,
+    val title: String = "",
+    val message: String = "",
+    val category: String = "PAYMENTS",
+    val paymentId: Long? = null,
+    val read: Boolean = false,
+    val createdAt: String = ""
+)

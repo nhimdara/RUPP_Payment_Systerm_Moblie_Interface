@@ -17,6 +17,7 @@ import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.SessionStor
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.AuthResponse
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.CreatePaymentRequest
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.MajorResponse
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.NotificationResponse
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.OtpChallengeResponse
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.OtpVerifyRequest
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.PagedResponse
@@ -190,6 +191,16 @@ class RuppRepository(
                 toFailure(e)
             }
         }
+
+    // ---------- Notifications ----------
+    suspend fun myNotifications(): ApiResult<List<NotificationResponse>> =
+        call { api.service.myNotifications() }
+
+    suspend fun markNotificationRead(id: Long): ApiResult<NotificationResponse> =
+        call { api.service.markNotificationRead(id) }
+
+    suspend fun markAllNotificationsRead(): ApiResult<Map<String, Int>> =
+        call { api.service.markAllNotificationsRead() }
 
     // ---------- Plumbing ----------
     private suspend fun <T> call(block: suspend () -> ApiResponse<T>): ApiResult<T> =

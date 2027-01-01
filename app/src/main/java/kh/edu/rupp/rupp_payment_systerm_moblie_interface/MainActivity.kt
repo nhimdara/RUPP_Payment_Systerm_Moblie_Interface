@@ -1,5 +1,6 @@
 package kh.edu.rupp.rupp_payment_systerm_moblie_interface
 
+import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
         AppContainer.init(applicationContext)
         val repo = AppContainer.repository
         requestLocalNetworkAccess()
+        requestNotificationPermission()
 
         setContent {
             val dark by repo.session.darkMode.collectAsState()
@@ -40,6 +42,15 @@ class MainActivity : ComponentActivity() {
 
     private val localNetworkPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* result read on next request */ }
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* granted or declined */ }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     /**
      * Android 17 (API 37) drops connections to private-network addresses (the emulator's 10.0.2.2,

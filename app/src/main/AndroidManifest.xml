@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 17+ (target SDK 37) blocks private-network IPs such as 10.0.2.2 or 192.168.x.x
          unless the user grants this. Needed to reach the backend on the emulator host or a LAN PC. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />

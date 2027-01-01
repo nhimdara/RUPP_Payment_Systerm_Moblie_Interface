@@ -12,6 +12,7 @@ import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.model.TuitionFeeRe
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.AuthResponse
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.CreatePaymentRequest
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.MajorResponse
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.NotificationResponse
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.OtpChallengeResponse
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.OtpVerifyRequest
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.PagedResponse
@@ -25,6 +26,7 @@ import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.UserRes
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -115,4 +117,14 @@ interface RuppApiService {
     @Streaming
     @GET("api/v1/receipts/payment/{paymentId}/pdf")
     suspend fun receiptPdf(@Path("paymentId") paymentId: Long): ResponseBody
+
+    // ---- Notifications ----
+    @GET("api/v1/notifications/my")
+    suspend fun myNotifications(): ApiResponse<List<NotificationResponse>>
+
+    @PATCH("api/v1/notifications/{id}/read")
+    suspend fun markNotificationRead(@Path("id") id: Long): ApiResponse<NotificationResponse>
+
+    @PATCH("api/v1/notifications/read-all")
+    suspend fun markAllNotificationsRead(): ApiResponse<Map<String, Int>>
 }

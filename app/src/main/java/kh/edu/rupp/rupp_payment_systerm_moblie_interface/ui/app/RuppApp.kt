@@ -68,7 +68,10 @@ import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.history.Paym
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.history.PaymentDetailViewModel
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.home.HomeScreen
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.home.HomeViewModel
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.notifications.BackendNotificationsScreen
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.pay.PayScreen
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.data.remote.dto.NotificationResponse
+import kh.edu.rupp.rupp_payment_systerm_moblie_interface.util.PhoneNotificationHelper
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.pay.PayViewModel
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.profile.ProfileScreen
 import kh.edu.rupp.rupp_payment_systerm_moblie_interface.ui.feature.profile.ProfileViewModel
@@ -168,6 +171,9 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
     var openAsReceipt by rememberSaveable { mutableStateOf(false) }
     // RUPP Smart Campus Cards screen on top of the tabs.
     var showCards by rememberSaveable { mutableStateOf(false) }
+    var showNotifications by rememberSaveable { mutableStateOf(false) }
+    var notifications by remember { mutableStateOf<List<NotificationResponse>>(emptyList()) }
+    var refreshingNotifications by remember { mutableStateOf(false) }
     var showTopUpModal by rememberSaveable { mutableStateOf(false) }
     var submittingTopUp by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -178,7 +184,30 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
     val history: HistoryViewModel = viewModel(key = "history-$sessionKey") { HistoryViewModel(repo) }
     val profile: ProfileViewModel = viewModel(key = "profile-$sessionKey") { ProfileViewModel(repo) }
 
-    BackHandler(enabled = openPaymentId == null && !showCards && tab != Tab.HOME) { tab = Tab.HOME }
+    suspend fun syncNotifications(showRefreshSpinner: Boolean = false) {
+        if (showRefreshSpinner) refreshingNotifications = true
+        when (val res = repo.myNotifications()) {
+            is ApiResult.Success -> {
+                notifications = res.data
+                val hasNew = PhoneNotificationHelper.showUnseenNotifications(context, res.data)
+                if (hasNew) {
+                    home.load()
+                    history.refresh()
+                }
+            }
+            is ApiResult.Failure -> Unit
+        }
+        if (showRefreshSpinner) refreshingNotifications = false
+    }
+
+    LaunchedEffect(sessionKey) {
+        while (true) {
+            syncNotifications()
+            kotlinx.coroutines.delay(15_000L)
+        }
+    }
+
+    BackHandler(enabled = openPaymentId == null && !showCards && !showNotifications && tab != Tab.HOME) { tab = Tab.HOME }
 
     val openPayment: (Long) -> Unit = { openAsReceipt = false; openPaymentId = it }
     val buyService: (ServiceFeeResponse) -> Unit = { fee -> showCards = false; pay.openService(fee); tab = Tab.PAY }
@@ -200,6 +229,35 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
             onBack = { showCards = false },
             onBuy = buyService,
             onOpenPayment = openPayment
+        )
+        return
+    }
+
+    if (showNotifications) {
+        BackHandler { showNotifications = false }
+        BackendNotificationsScreen(
+            notifications = notifications,
+            refreshing = refreshingNotifications,
+            onRefresh = { scope.launch { syncNotifications(showRefreshSpinner = true) } },
+            onBack = { showNotifications = false },
+            onMarkAllRead = {
+                scope.launch {
+                    repo.markAllNotificationsRead()
+                    notifications = notifications.map { it.copy(read = true) }
+                }
+            },
+            onNotificationClick = { item ->
+                scope.launch {
+                    if (!item.read) {
+                        repo.markNotificationRead(item.id)
+                        notifications = notifications.map { if (it.id == item.id) it.copy(read = true) else it }
+                    }
+                }
+                if (item.paymentId != null) {
+                    showNotifications = false
+                    openPayment(item.paymentId)
+                }
+            }
         )
         return
     }
@@ -235,6 +293,11 @@ private fun MainShell(repo: RuppRepository, sessionKey: Int, onLoggedOut: () -> 
                 Tab.HOME -> HomeScreen(
                     vm = home,
                     walletBalance = walletBalance,
+                    unreadNotificationCount = notifications.count { !it.read },
+                    onNotifications = {
+                        showNotifications = true
+                        scope.launch { syncNotifications(showRefreshSpinner = true) }
+                    },
                     onTopUp = { showTopUpModal = true },
                     onPay = { pay.openTuition(); tab = Tab.PAY },
                     onHistory = { tab = Tab.HISTORY },

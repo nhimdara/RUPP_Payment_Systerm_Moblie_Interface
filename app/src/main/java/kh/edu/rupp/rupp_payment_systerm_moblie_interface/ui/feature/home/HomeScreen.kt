@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.School
@@ -84,6 +86,8 @@ import androidx.compose.material.icons.rounded.TouchApp
 fun HomeScreen(
     vm: HomeViewModel,
     walletBalance: Double,
+    unreadNotificationCount: Int = 0,
+    onNotifications: () -> Unit = {},
     onTopUp: () -> Unit,
     onPay: () -> Unit,
     onHistory: () -> Unit,
@@ -106,7 +110,7 @@ fun HomeScreen(
         ) {
             val data = state.data
             when {
-                data != null -> HomeContent(data, walletBalance, onTopUp, onPay, onHistory, onOpenPayment, onCards, onBuy)
+                data != null -> HomeContent(data, walletBalance, unreadNotificationCount, onNotifications, onTopUp, onPay, onHistory, onOpenPayment, onCards, onBuy)
                 state.loading -> HomeSkeleton()
                 else -> {
                     GradientHeader(Modifier.statusBarsPadding()) {
@@ -124,6 +128,8 @@ fun HomeScreen(
 private fun HomeContent(
     data: DashboardData,
     walletBalance: Double,
+    unreadNotificationCount: Int,
+    onNotifications: () -> Unit,
     onTopUp: () -> Unit,
     onPay: () -> Unit,
     onHistory: () -> Unit,
@@ -139,7 +145,46 @@ private fun HomeContent(
     Column {
         // Leave a band of the campus photo visible above the card
         CampusHeader {
-            Spacer(Modifier.height(110.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Spacer(Modifier.height(100.dp))
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .clickable { onNotifications() }
+                        .padding(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Notifications,
+                        contentDescription = "Notifications",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    if (unreadNotificationCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(RuppPalette.Gold),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (unreadNotificationCount > 9) "9+" else unreadNotificationCount.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.Black,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
         }
         // Digital card floating over the bottom edge of the photo
         Box(Modifier.padding(horizontal = 16.dp).overlapUp(64.dp)) {
